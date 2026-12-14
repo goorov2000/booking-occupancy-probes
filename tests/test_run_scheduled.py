@@ -424,7 +424,7 @@ def test_send_telegram_reports_refusal_without_raising(monkeypatch):
 # Общий контракт волны 2: дедлайн, плановый момент, горизонт фонда
 # ---------------------------------------------------------------------------
 
-def make_snapshot(tmp_path, objects, late=(), run_id="2026-09-04-0630",
+def make_snapshot(tmp_path, objects, late=(), run_id=None,
                   units_of=None):
     """Каталог прогона на диске, как его пишет cli: run.json + файл на объект.
 
@@ -433,6 +433,10 @@ def make_snapshot(tmp_path, objects, late=(), run_id="2026-09-04-0630",
     units_of: {username: сетка} — своя сетка цели (нужно там, где проверяется
     РАЗБОР сетки, а не статус: горизонт из одних unknown).
     """
+    # Текущий запуск должен пережить ротацию за 90 дней. Для проверки
+    # архивов и истории тесты передают дату явно.
+    if run_id is None:
+        run_id = f"{date.today():%Y-%m-%d}-0630"
     units_of = units_of or {}
     snap = tmp_path / "snapshots" / run_id
     snap.mkdir(parents=True)
@@ -441,7 +445,7 @@ def make_snapshot(tmp_path, objects, late=(), run_id="2026-09-04-0630",
         ensure_ascii=False), encoding="utf-8")
     for username, (status, reason) in objects.items():
         units = ({} if status == "insufficient_data"
-                 else {"Дом": {"2026-09-04": {"state": "free"}}})
+                 else {"Дом": {run_id[:10]: {"state": "free"}}})
         units = units_of.get(username, units)
         (snap / f"{username}.json").write_text(json.dumps(
             {"username": username, "status": status, "reason": reason,
